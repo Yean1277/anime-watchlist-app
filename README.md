@@ -1,95 +1,25 @@
-# Anime Watchlist App
+# 映集 · 我的动漫邮票册
 
-A simple cross-platform (iOS + Android) anime watchlist built with **Flutter**,
-backed by **Supabase**, with anime data from the free **Jikan API** (MyAnimeList).
+看过一部动漫，收下一枚邮票。六枚一页，左右翻页回看。点右上角的四格图标看整册，点放大镜找某一部。邮票上的日期是收录日。
 
-## Features
+## 怎么收录
 
-- **Search** anime by title (Jikan / MyAnimeList) with cover art and episode counts.
-- **Status tracking** — tag each anime as *Plan to Watch*, *Watching*, *Completed*,
-  or *Dropped*, and filter by status with tabs.
-- **Cloud-synced** watchlist stored in Supabase (Postgres + Row Level Security).
-- **No sign-up** — anonymous auth gives each device its own private list automatically.
+1. **第一次整理**　连续勾选离线片库里看过的作品，或把片单整段粘贴进搜索框，每行一部。点「已选」核对，一次收下。
+2. **遇到海报**　用「拍海报」对准标题，或用「选截图」读一张包含多个片名的图。确认勾选项后再保存。相机和图片识别只在手机版提供。
+3. **想起一部**　输入中文、日文、英文或已收录的简称。片库没有也可以按自己的写法收录。想把几季分开记，可写明「第 2 季」。
+4. **想改一枚**　点邮票可以换票面、改名或确认移出。32 张原创插画会重复使用，编号不会随删除而重排。
 
-## Tech stack
+内置 176 条作品和多个别名。OCR 读取标题文字，不能仅靠人物认出作品。艺术字、竖排和模糊图片容易读错。先裁出片名或换清晰截图，必要时直接修正。
 
-| Layer            | Choice                                |
-| ---------------- | ------------------------------------- |
-| App framework    | Flutter (Dart), Material 3            |
-| State management | `provider` (`ChangeNotifier`)         |
-| Backend          | Supabase (`supabase_flutter`)         |
-| Anime data       | Jikan API via `http`                  |
-| Config           | `flutter_dotenv` (`.env`)             |
+## 离线与换机
 
-## Project layout
+- Android 安装包自带中日文字识别模型，发行版无联网权限。iOS 使用系统 Vision，支持的文字取决于系统。手机上的图片仅用于识别，收藏册只记录编号、片名、收录日期和票面编号。
+- 网页首次打开需要联网，待资源缓存完毕后可离线使用。浏览器、手机应用各存一份，不会互相同步。
+- 右上角「…」可导出 JSON 到自己选择的位置。换机、卸载、清除应用或网站数据前，请先备份。备份是明文，注意保管。在新设备选择「导入并合并」，核对新增数量后确认。
+- 2.0 不再访问旧云端，也不清理旧数据。已有旧版记录请看[迁移说明](docs/API_DESIGN.md)。
 
-```
-lib/
-├── main.dart                  # bootstrap: dotenv, Supabase init, anon sign-in
-├── theme.dart                 # Material 3 theme
-├── models/                    # Anime (Jikan) + WatchlistItem / WatchStatus
-├── services/                  # JikanService + WatchlistService (Supabase CRUD)
-├── providers/                 # WatchlistProvider (ChangeNotifier)
-├── screens/                   # WatchlistScreen + SearchScreen
-└── widgets/                   # WatchlistCard + StatusChip
-```
+## 开发
 
-## Getting started
+[构建与验证](SETUP.md) · [技术结构](docs/ARCHITECTURE.md) · [设计取舍](docs/DECISIONS.md) · [贡献流程](CONTRIBUTING.md)
 
-This repo contains only the Dart source. You generate the native platform
-folders and connect Supabase locally. **See [SETUP.md](SETUP.md)** for the full
-step-by-step (Supabase project, SQL schema, anonymous auth, `.env`, and run).
-
-Quick version:
-
-```bash
-flutter create --platforms=android,ios --org com.example .
-git checkout -- lib/ pubspec.yaml   # keep the repo's app code
-cp .env.example .env                # then fill in your Supabase keys
-flutter pub get
-flutter run
-```
-
-Run the unit tests with:
-
-```bash
-flutter test
-```
-
-## Viewing the UI (web / demo mode)
-
-Flutter also compiles to the web, so you can preview the UI in a browser
-without a phone or emulator.
-
-**Demo mode:** when no Supabase credentials are configured, the app boots into
-**demo mode** — it starts with an empty watchlist, shows a banner, and lets you
-search (real Jikan API) and add/edit/remove items in memory only (changes reset
-on reload). This makes it easy to look at the UI before wiring up a backend.
-
-Run it locally in a browser:
-
-```bash
-flutter create --platforms=web --org com.example .
-git checkout -- lib/ pubspec.yaml
-touch .env            # empty file = demo mode (it's a declared asset)
-flutter pub get
-flutter run -d chrome
-```
-
-**Live on GitHub Pages:** the workflow at
-[`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml) builds the
-web app and deploys it on every push. One-time setup: in the repo, go to
-**Settings → Pages → Build and deployment → Source → GitHub Actions**. After the
-workflow runs, the UI is live at
-`https://<owner>.github.io/anime-watchlist-app/` (demo mode). To deploy a
-backend-connected build instead, add `SUPABASE_URL` and `SUPABASE_ANON_KEY` as
-repository **Secrets** and the workflow will use them.
-
-## Contributing
-
-This project uses **GitHub Flow** with category-prefixed branches
-(`feat/`, `fix/`, `docs/`, …). See [CONTRIBUTING.md](CONTRIBUTING.md) for the
-branch-naming convention and pull-request workflow. Architecture notes live in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the network contracts
-(endpoints, error codes, retry/timeout policies) in
-[docs/API_DESIGN.md](docs/API_DESIGN.md).
+The Flutter app is a private, offline collection of anime you have seen. The Android and iOS hosts are tracked because they implement on-device text recognition. No account, API key, backend deployment or environment file is required.

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b63b28">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="映集">
+  <title>映集 · 我的动漫邮票册</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <style>
+    body {margin:0;background:#f5f0e5;color:#222e39;font:16px system-ui,sans-serif}
+    main {display:grid;place-items:center;height:100dvh;text-align:center}
+    img {border-radius:20%;width:80px;height:80px}
+  </style>
+</head>
+<body>
+  <main id="splash"><div><img src="icon.png" alt="映集"><p>正在打开收藏册…</p></div></main>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.querySelector('#splash')?.remove());
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('offline.js').catch(console.warn);
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
