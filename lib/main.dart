@@ -1,96 +1,105 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 
-import 'providers/watchlist_provider.dart';
-import 'services/in_memory_watchlist_repository.dart';
-import 'services/watchlist_repository.dart';
-import 'services/watchlist_service.dart';
-import 'screens/home_shell.dart';
+import 'album.dart';
+import 'disk.dart' if (dart.library.js_interop) 'web_store.dart';
+import 'store.dart';
+import 'screens/book.dart';
 import 'theme.dart';
 
-// Optional build-time config (e.g. `flutter build web --dart-define=SUPABASE_URL=...`).
-// Takes effect only when not provided via the .env file.
-const _defineUrl = String.fromEnvironment('SUPABASE_URL');
-const _defineKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final name in ['Outfit', 'NotoSansSC']) {
+      yield LicenseEntryWithLineBreaks([
+        name,
+      ], await rootBundle.loadString('assets/fonts/$name-LICENSE.txt'));
+    }
+  });
+  runApp(const Yoi(open: openStore));
+}
 
-  final env = await _loadEnv();
-  final url = _firstNonEmpty(env['SUPABASE_URL'], _defineUrl);
-  final anonKey = _firstNonEmpty(env['SUPABASE_ANON_KEY'], _defineKey);
+class Yoi extends StatelessWidget {
+  const Yoi({super.key, required this.open});
+  final Future<Store> Function() open;
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: '映集',
+    theme: bookTheme(Brightness.light),
+    darkTheme: bookTheme(Brightness.dark),
+    locale: const Locale('zh', 'CN'),
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: const [Locale('zh', 'CN')],
+    home: _Start(open),
+  );
+}
 
-  final configured = _looksConfigured(url, anonKey);
+class _Start extends StatefulWidget {
+  const _Start(this.open);
+  final Future<Store> Function() open;
+  @override
+  State<_Start> createState() => _StartState();
+}
 
-  WatchlistRepository? repository;
-  if (configured) {
-    // Production: real Supabase backend with anonymous auth. If init or the
-    // anonymous sign-in fails (auth provider disabled, offline at launch),
-    // degrade to demo mode instead of crashing before the first frame.
+class _StartState extends State<_Start> {
+  late Store store;
+  Album? album;
+  bool failed = false;
+  bool saving = false;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
     try {
-      await Supabase.initialize(url: url, anonKey: anonKey);
-      final auth = Supabase.instance.client.auth;
-      if (auth.currentSession == null) {
-        await auth.signInAnonymously();
-      }
-      repository = WatchlistService();
-    } catch (e) {
-      debugPrint('Supabase init/sign-in failed, falling back to demo mode: $e');
+      store = await widget.open();
+      final loaded = Album.decode(await store.read());
+      if (mounted) setState(() => album = loaded);
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
     }
   }
-  // Demo mode: no credentials (or startup failure) -> in-memory store so the
-  // UI is still browsable.
-  repository ??= InMemoryWatchlistRepository();
 
-  runApp(AnimeWatchlistApp(
-    repository: repository,
-    demoMode: repository is InMemoryWatchlistRepository,
-  ));
-}
-
-/// Loads `.env` if present; returns an empty map when it's missing (demo mode).
-Future<Map<String, String>> _loadEnv() async {
-  try {
-    await dotenv.load(fileName: '.env');
-    return dotenv.env;
-  } catch (_) {
-    return const {};
+  Future<void> save(Album updated) async {
+    if (saving) throw StateError('Save already in progress');
+    saving = true;
+    try {
+      await store.write(updated.encode());
+      if (mounted) setState(() => album = updated);
+    } finally {
+      saving = false;
+    }
   }
-}
-
-String _firstNonEmpty(String? a, String b) =>
-    (a != null && a.isNotEmpty) ? a : b;
-
-/// True only when both values are present and not the example placeholders.
-bool _looksConfigured(String url, String anonKey) {
-  if (url.isEmpty || anonKey.isEmpty) return false;
-  if (!url.startsWith('http')) return false;
-  if (url.contains('YOUR-') || anonKey.contains('YOUR-')) return false;
-  return true;
-}
-
-class AnimeWatchlistApp extends StatelessWidget {
-  final WatchlistRepository repository;
-  final bool demoMode;
-
-  const AnimeWatchlistApp({
-    super.key,
-    required this.repository,
-    required this.demoMode,
-  });
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => WatchlistProvider(repository, demoMode: demoMode)..load(),
-      child: MaterialApp(
-        title: 'Anime Watchlist',
-        debugShowCheckedModeBanner: false,
-        // 宵 / YOI is dark-only by design — a single theme, no toggle.
-        theme: buildTheme(),
-        home: const HomeShell(),
+    if (album != null) return Book(album!, save);
+    return Scaffold(
+      body: Center(
+        child: failed
+            ? Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('暂时读不到本机收藏。原记录已保留，请检查存储空间后重试。'),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: () {
+                        setState(() => failed = false);
+                        load();
+                      },
+                      child: const Text('重新读取'),
+                    ),
+                  ],
+                ),
+              )
+            : const CircularProgressIndicator(),
       ),
     );
   }

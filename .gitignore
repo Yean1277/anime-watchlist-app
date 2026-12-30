@@ -9,16 +9,12 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
-pubspec.lock
 
 # IDE
 .idea/
 .vscode/
 *.iml
 
-# Generated native platform folders (run `flutter create . ` locally)
-android/
-ios/
 web/
 linux/
 macos/

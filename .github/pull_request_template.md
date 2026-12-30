@@ -24,4 +24,4 @@ See CONTRIBUTING.md for the branching convention.
 <!-- How did you verify this? -->
 
 - [ ] `flutter test` passes
-- [ ] Verified the change manually (device / emulator / web demo mode)
+- [ ] Verified the change manually (device / emulator / offline web)

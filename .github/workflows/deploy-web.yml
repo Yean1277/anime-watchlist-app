@@ -1,13 +1,9 @@
 name: Deploy web to GitHub Pages
 
-# Builds the Flutter app for web and publishes it to GitHub Pages so the UI
-# can be viewed in a browser. Runs in demo mode unless Supabase credentials
-# are supplied via repository secrets (see below).
 on:
   push:
     branches:
       - main
-      - claude/anime-watchlist-app-i3vgx0
   workflow_dispatch:
 
 # Required for actions/deploy-pages.
@@ -32,30 +28,20 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.44.6'
 
-      # Generate the git-ignored web/ platform folder. `flutter create` also
-      # overwrites lib/main.dart and pubspec.yaml, so restore the repo versions.
-      - name: Generate web platform files
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check and build offline web app
         run: |
-          flutter create --platforms=web --org com.example .
-          git checkout -- lib/ pubspec.yaml
-
-      # `.env` is a declared asset and must exist at build time. Inject secrets
-      # if present (real backend); otherwise an empty file keeps demo mode.
-      - name: Create .env
-        run: |
-          {
-            echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}"
-            echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
-          } > .env
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      # base-href must match the repo name for project Pages
-      # (https://<owner>.github.io/anime-watchlist-app/).
-      - name: Build web
-        run: flutter build web --release --base-href "/anime-watchlist-app/"
+          node scripts/prepare-web.mjs
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build web --release --no-web-resources-cdn --base-href "/anime-watchlist-app/"
+          node scripts/prepare-web.mjs --cache
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

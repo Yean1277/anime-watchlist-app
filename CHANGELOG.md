@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced the tracker with 映集 2.0, a private offline album of seen anime. Includes six-stamp pages, whole-album preview, local title lookup and multi-select, batch paste, mobile text recognition, custom artwork selection, local backups and import of completed records.
+- Removed account, online lookup, status, review and score flows from the client. The old Supabase project is unchanged.
+
+## Earlier watchlist work
+
 ### Fixed
 - **API stability pass** (see the new [docs/API_DESIGN.md](docs/API_DESIGN.md)):
   - The `add-to-watchlist` Edge Function now times out and retries its Jikan
